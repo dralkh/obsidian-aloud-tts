@@ -34,7 +34,7 @@ export const CommandBar: React.FC<{
   onOpenSettings: () => void;
 }> = observer(
   ({ settingsStore, store, sink, editor, obsidian, onOpenSettings }) => {
-    const readerHost = editor?.dom?.parentElement ?? undefined;
+    const readerHost = editor?.dom;
     React.useEffect(
       () => () => {
         if (readerHost) closeFocusReader(store, readerHost);
