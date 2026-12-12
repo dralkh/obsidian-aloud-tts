@@ -343,6 +343,10 @@ dialog::backdrop {
   color: var(--error-color);
 }
 
+.web-tts-editor-container > .cm-editor[data-tts-reading] {
+  height: 100%;
+}
+
 .web-tts-app-root[data-focus-reader] {
   height: 100dvh;
 }

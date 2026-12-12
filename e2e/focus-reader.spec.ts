@@ -1,6 +1,42 @@
 import { expect, test } from "@playwright/test";
 import { Editor } from "./helpers";
 
+test("Focus Reader fills the editor and keeps the start controls together", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("A forest keeps its time.\n".repeat(120));
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.getByLabel("Open Focus Reader").click();
+  const reader = page.getByRole("region", { name: "Focus Reader" });
+  const play = reader.getByRole("button", { name: "Play from Cursor" });
+  const prompt = reader.getByText(
+    "Play from your current position to follow along.",
+  );
+  for (const viewport of [
+    { width: 1400, height: 950 },
+    { width: 390, height: 560 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(reader.getByLabel("Close Focus Reader")).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(play).toBeInViewport({ ratio: 1 });
+    const editor = await page.locator(".cm-editor").boundingBox();
+    const message = await prompt.boundingBox();
+    const button = await play.boundingBox();
+    if (!editor || !message || !button)
+      throw new Error("Missing start controls");
+    const center = message.y + message.height / 2;
+    expect(Math.abs(center - editor.y - editor.height / 2)).toBeLessThan(48);
+    expect(button.y - message.y - message.height).toBeLessThan(48);
+  }
+  await reader.getByLabel("Close Focus Reader").click();
+  await expect(page.locator(".cm-scroller")).toBeVisible();
+});
+
 test("ORP aligns proportional text, preserves the sentence and releases the guide on overflow", async ({
   page,
 }) => {

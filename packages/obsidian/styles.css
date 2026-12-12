@@ -549,23 +549,19 @@ details[open] .tts-error-details {
 }
 
 /* Focus Reader */
-body .cm-editor[data-tts-reading] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-.cm-editor[data-tts-reading] > .cm-panels-top {
-  grid-area: 1/1;
-}
-.cm-editor[data-tts-reading] > .cm-panels-bottom {
-  grid-area: 3/1;
-}
+/* CodeMirror enforces a column flex layout. Keep the scroller measurable
+   without letting it take space away from the reader or editor panels. */
 .cm-editor[data-tts-reading] > .cm-scroller {
-  grid-area: 2/1;
+  position: absolute;
+  inset: 0;
   visibility: hidden;
 }
 .cm-editor[data-tts-reading] > .tts-focus {
-  grid-area: 2/1;
+  flex: 1 1 0;
+  height: auto;
+}
+.cm-editor[data-tts-reading] > .cm-panels-bottom {
+  order: 1;
 }
 body [data-tts-reading]:not(.cm-editor) > :not(.tts-focus) {
   display: none;
@@ -682,15 +678,24 @@ body [data-tts-reading]:not(.cm-editor) > :not(.tts-focus) {
   height: 1.2rem;
 }
 .tts-focus-reading {
-  flex: 1;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: min(36dvh, 22rem);
   padding-block: 1.5rem;
   text-align: center;
   overflow-wrap: anywhere;
   font-family: var(--font-text, inherit);
+}
+.tts-focus-inner[data-idle] .tts-focus-reading {
+  flex-grow: 0;
+  margin-top: auto;
+}
+.tts-focus-inner[data-idle] .tts-focus-status {
+  display: none;
+}
+.tts-focus-inner[data-idle] nav {
+  margin-bottom: auto;
 }
 .tts-focus-stage {
   display: grid;

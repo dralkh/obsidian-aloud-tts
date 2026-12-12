@@ -268,7 +268,9 @@ export const FocusReader = observer(
         ? "Pause"
         : active || local
           ? "Play"
-          : "Play Selection";
+          : selectedText?.trim()
+            ? "Play Selection"
+            : "Play from Cursor";
     const readingStatus = (): string => {
       if (error) return "Audio unavailable. Check your provider settings.";
       if (finished) return "Finished";
@@ -319,6 +321,7 @@ export const FocusReader = observer(
       <section
         aria-labelledby={headingId}
         className="tts-focus-inner"
+        data-idle={(!active && !silent && !preview.trim()) || undefined}
         ref={root}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
