@@ -6,8 +6,21 @@ import * as mobx from "mobx";
 import { action, observable } from "mobx";
 import { DecodedAudioData } from "./AudioSink";
 
+export interface NoteHeading {
+  level: number;
+  title: string;
+  offset: number;
+}
+
+export interface ReaderNote {
+  name: string;
+  start: number;
+  headings: readonly NoteHeading[];
+}
+
 /** data to run TTS on */
 export interface AudioTextOptions {
+  note?: ReaderNote;
   filename: string;
   text: string;
   // character index of the start of the text track
@@ -20,6 +33,7 @@ export interface AudioTextOptions {
 
 /** Container for lazily loaded TTS that's text has been chunked for faster streaming of output and seeking of position by chunk */
 export interface AudioText {
+  note?: ReaderNote;
   id: string;
   filename: string;
   friendlyName: string;

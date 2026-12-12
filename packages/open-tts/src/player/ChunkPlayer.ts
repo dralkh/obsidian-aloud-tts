@@ -243,7 +243,13 @@ export class ChunkPlayer {
             this.system.audioSink.pause();
           }
         }
-      } else if (transitionType === "chunk-complete") {
+      } else if (
+        transitionType === "chunk-complete" ||
+        (transitionType === "play-paused" &&
+          foreground &&
+          this.system.audioSink.ended)
+      ) {
+        // At high rates the media element can finish before the chunk timer fires.
         this.activeAudioText.goToNext();
         if (this.activeAudioText.position === -1) {
           this.system.audioSink.pause();
@@ -727,8 +733,9 @@ const loadCheckLoop = (
         chunk.setLoaded(result);
         // Clone the buffer before appending to prevent detachment during decodeAudioData
         const bufferForAppend = result.data.slice(0);
+        const chunks = activeText.audio.chunks;
         return system.audioSink
-          .appendMedia(bufferForAppend)
+          .appendMedia(bufferForAppend, chunk === chunks[chunks.length - 1])
           .then(() => system.audioSink.decodeAudioData(result.data))
           .then((buff) => {
             const chunk = activeText.audio.chunks[position];
