@@ -11,7 +11,7 @@ export type HttpFetch = (
   init?: RequestInit,
 ) => Promise<Response>;
 
-let httpFetch: HttpFetch = (input, init) => fetch(input, init);
+let httpFetch: HttpFetch = (input, init) => window.fetch(input, init);
 
 /**
  * Override how providers perform HTTP requests.

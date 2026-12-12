@@ -15,10 +15,12 @@ describe("requestUrlFetch", () => {
       status: 200,
       headers: { "content-type": "application/json" },
       arrayBuffer: body.buffer,
-    } as any);
+      text: '{"ok":true}',
+      json: { ok: true },
+    });
 
     const response = await requestUrlFetch(
-      "https://api.speechify.ai/v1/voices?limit=1",
+      "https://example.com/v1/voices?limit=1",
       {
         method: "GET",
         headers: { Authorization: "Bearer key" },
@@ -26,7 +28,7 @@ describe("requestUrlFetch", () => {
     );
 
     expect(requestUrl).toHaveBeenCalledWith({
-      url: "https://api.speechify.ai/v1/voices?limit=1",
+      url: "https://example.com/v1/voices?limit=1",
       method: "GET",
       headers: { Authorization: "Bearer key" },
       body: undefined,
@@ -41,19 +43,30 @@ describe("requestUrlFetch", () => {
       status: 200,
       headers: {},
       arrayBuffer: new ArrayBuffer(0),
-    } as any);
+      text: "",
+      json: null,
+    });
 
-    await requestUrlFetch(new URL("https://api.speechify.ai/v1/audio/models"), {
+    await requestUrlFetch(new URL("https://example.com/v1/audio/models"), {
       headers: new Headers({ "X-Test": "yes" }),
     });
 
     expect(requestUrl).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://api.speechify.ai/v1/audio/models",
+        url: "https://example.com/v1/audio/models",
         method: "GET",
         headers: { "x-test": "yes" },
       }),
     );
+  });
+
+  it("skips cancelled requests before sending text", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      requestUrlFetch("https://example.com", { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(requestUrl).not.toHaveBeenCalled();
   });
 
   it("passes string bodies through", async () => {
@@ -61,9 +74,11 @@ describe("requestUrlFetch", () => {
       status: 200,
       headers: {},
       arrayBuffer: new ArrayBuffer(0),
-    } as any);
+      text: "",
+      json: null,
+    });
 
-    await requestUrlFetch("https://api.speechify.ai/v1/audio/speech", {
+    await requestUrlFetch("https://example.com/v1/audio/speech", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ input: "hello" }),

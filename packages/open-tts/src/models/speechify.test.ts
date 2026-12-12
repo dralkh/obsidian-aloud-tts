@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   listSpeechifyVoices,
+  speechifyTimings,
   speechifyCallTextToSpeech,
   speechifyTextToSpeech,
   speechifyVoiceOptions,
@@ -9,6 +10,7 @@ import {
 } from "./speechify";
 import { DEFAULT_SETTINGS } from "../player/TTSPluginSettings";
 import { setHttpFetch } from "../util/http";
+import { validTimings } from "./wordTiming";
 import { TTSErrorInfo } from "./tts-model";
 
 global.fetch = vi.fn();
@@ -21,6 +23,33 @@ function mockJsonResponse(status: number, body: unknown): Response {
 }
 
 describe("Speechify TTS", () => {
+  it("retains initial silence and validates Speechify input text", () => {
+    const marks = {
+      chunks: [
+        { start: 0, end: 6, start_time: 125, value: "Hello," },
+        { start: 7, end: 12, start_time: 375, value: "world" },
+      ],
+    };
+    const result = speechifyTimings("Hello, world", marks);
+    expect(result).toEqual([
+      { start: 0, end: 6, seconds: 0.125 },
+      { start: 7, end: 12, seconds: 0.375 },
+    ]);
+    expect(speechifyTimings("Hello, again", marks)).toBeUndefined();
+    expect(validTimings("Hello, world", result, 0.3)).toBe(false);
+  });
+  it("matches repeated Speechify words across normalized spaces and Unicode offsets", () => {
+    const chunks = [
+      { start: 2, end: 4, start_time: 50, value: "go" },
+      { start: 5, end: 7, start_time: 450, value: "go " },
+    ];
+    expect(speechifyTimings("🌱 go  go!", [{ chunks }])).toEqual([
+      { start: 3, end: 5, seconds: 0.05 },
+      { start: 7, end: 9, seconds: 0.45 },
+    ]);
+    expect(speechifyTimings("go now go!", { chunks })).toBeUndefined();
+  });
+
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.restoreAllMocks());
 
@@ -83,7 +112,7 @@ describe("Speechify TTS", () => {
     const customFetch = vi
       .fn()
       .mockResolvedValue(mockJsonResponse(200, { voices: [] }));
-    const previous = setHttpFetch(customFetch as any);
+    const previous = setHttpFetch(customFetch);
     try {
       const error = await speechifyTextToSpeech.validateConnection({
         ...DEFAULT_SETTINGS,
@@ -104,7 +133,16 @@ describe("Speechify TTS", () => {
   it("call returns decoded audio data and sends the request body", async () => {
     const audio = "UklGRg=="; // Base64 for "RIFF"
     vi.mocked(fetch).mockResolvedValue(
-      mockJsonResponse(200, { audio_data: audio, audio_format: "mp3" }),
+      mockJsonResponse(200, {
+        audio_data: audio,
+        audio_format: "mp3",
+        speech_marks: {
+          chunks: [
+            { start: 0, end: 5, value: "Hello", start_time: 100 },
+            { start: 6, end: 11, value: "world", start_time: 500 },
+          ],
+        },
+      }),
     );
 
     const options = speechifyTextToSpeech.convertToOptions({
@@ -122,6 +160,7 @@ describe("Speechify TTS", () => {
 
     expect(result.format).toBe("mp3");
     expect(result.data.byteLength).toBe(4);
+    expect(result.wordTimings?.map((word) => word.seconds)).toEqual([0.1, 0.5]);
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining("/v1/audio/speech"),
       expect.objectContaining({

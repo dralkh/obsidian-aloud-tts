@@ -1,3 +1,4 @@
+import { validTimings, WordTiming } from "./wordTiming";
 import { base64ToArrayBuffer } from "../util/misc";
 import { getHttpFetch } from "../util/http";
 import type { TTSPluginSettings } from "../player/TTSPluginSettings";
@@ -11,6 +12,44 @@ import {
   type TTSModelOptions,
   validate200,
 } from "./tts-model";
+
+export function speechifyTimings(
+  text: string,
+  root: unknown,
+): WordTiming[] | undefined {
+  const marks: WordTiming[] = [];
+  function visit(node: unknown, depth: number): boolean {
+    if (!node || typeof node !== "object" || depth > 5) return false;
+    if (Array.isArray(node))
+      return node.every((child: unknown) => visit(child, depth + 1));
+    if ("chunks" in node && Array.isArray(node.chunks) && node.chunks.length)
+      return node.chunks.every((child: unknown) => visit(child, depth + 1));
+    if (depth === 0) return false;
+    if (
+      !(
+        "start_time" in node &&
+        typeof node.start_time === "number" &&
+        "value" in node &&
+        typeof node.value === "string"
+      )
+    )
+      return false;
+    // Match in reading order even when the provider counts characters differently
+    // from UTF-16 or collapses whitespace. validTimings rejects skipped words.
+    const value = node.value.trim();
+    if (!value) return true;
+    const previousEnd = marks[marks.length - 1]?.end ?? 0;
+    const start = text.indexOf(value, previousEnd);
+    if (start < 0) return false;
+    marks.push({
+      start,
+      end: start + value.length,
+      seconds: node.start_time / 1000,
+    });
+    return true;
+  }
+  return visit(root, 0) && validTimings(text, marks) ? marks : undefined;
+}
 
 export const SPEECHIFY_API_URL = "https://api.speechify.ai";
 
@@ -29,6 +68,7 @@ export const SPEECHIFY_MODELS = [
 ] as const;
 
 export const speechifyTextToSpeech: TTSModel = {
+  providesWordTimings: true,
   call: speechifyCallTextToSpeech,
   validateConnection: async (settings) => {
     if (!settings.speechify_apiKey) {
@@ -64,6 +104,7 @@ export async function speechifyCallTextToSpeech(
   }
 
   const buffers: ArrayBuffer[] = [];
+  let wordTimings: AudioData["wordTimings"];
   for (const part of splitTextForSpeechify(text, SPEECHIFY_SPLIT_LENGTH)) {
     const response = await getHttpFetch()(
       `${SPEECHIFY_API_URL}/v1/audio/speech`,
@@ -83,14 +124,25 @@ export async function speechifyCallTextToSpeech(
       },
     );
     await validate200Speechify(response);
-    const json = await response.json();
-    if (!json.audio_data) {
+    const json: unknown = await response.json();
+    if (
+      !json ||
+      typeof json !== "object" ||
+      !("audio_data" in json) ||
+      typeof json.audio_data !== "string" ||
+      !json.audio_data
+    ) {
       throw new Error("No audio content received from Speechify API");
     }
     buffers.push(base64ToArrayBuffer(json.audio_data));
+    if (part === text)
+      wordTimings = speechifyTimings(
+        text,
+        "speech_marks" in json ? json.speech_marks : undefined,
+      );
   }
 
-  return { data: concatenateBuffers(buffers), format: "mp3" };
+  return { data: concatenateBuffers(buffers), format: "mp3", wordTimings };
 }
 
 /**
@@ -264,7 +316,7 @@ async function fetchSpeechifyJson<T>(url: string, apiKey: string): Promise<T> {
     },
   });
   await validate200Speechify(response);
-  return await response.json();
+  return (await response.json()) as T;
 }
 
 interface SpeechifyErrorBody {

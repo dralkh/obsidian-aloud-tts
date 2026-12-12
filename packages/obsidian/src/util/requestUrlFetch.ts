@@ -10,6 +10,7 @@ export const requestUrlFetch: HttpFetch = async (
   input: RequestInfo | URL,
   init: RequestInit = {},
 ): Promise<Response> => {
+  init.signal?.throwIfAborted();
   const url =
     typeof input === "string"
       ? input
@@ -25,6 +26,7 @@ export const requestUrlFetch: HttpFetch = async (
     throw: false,
   });
 
+  init.signal?.throwIfAborted();
   return new Response(response.arrayBuffer, {
     status: response.status,
     headers: response.headers,

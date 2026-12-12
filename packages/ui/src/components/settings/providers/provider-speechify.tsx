@@ -73,7 +73,7 @@ const SpeechifyVoiceComponent: React.FC<{
           (voice) => voice.id === store.settings.speechify_voice,
         );
         if (!currentVoiceExists && fetchedVoices.length > 0) {
-          store.updateModelSpecificSettings("speechify", {
+          await store.updateModelSpecificSettings("speechify", {
             speechify_voice: fetchedVoices[0].id,
           });
         }
@@ -87,7 +87,7 @@ const SpeechifyVoiceComponent: React.FC<{
       }
     };
 
-    fetchVoices();
+    void fetchVoices();
     return () => {
       cancelled = true;
     };

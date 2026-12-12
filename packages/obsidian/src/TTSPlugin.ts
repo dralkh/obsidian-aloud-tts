@@ -52,7 +52,10 @@ export default class TTSPlugin extends Plugin {
 
   async onload() {
     // Route provider HTTP requests through requestUrl to avoid CORS limits
-    setHttpFetch(requestUrlFetch);
+    const previousFetch = setHttpFetch(requestUrlFetch);
+    this.register(() => {
+      setHttpFetch(previousFetch);
+    });
     await this.loadSettings();
 
     // add right click menu to play selection
