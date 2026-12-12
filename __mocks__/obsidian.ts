@@ -1,14 +1,46 @@
-import { vi } from "vitest";
+// Simple no-op function that can be used as a mock
+const noop = (): void => {};
 
-export const setIcon = vi.fn();
-export const setTooltip = vi.fn();
-export const requestUrl = vi.fn();
-export const debounce = vi.fn((fn: Function) => fn);
-export const isMobile = vi.fn(() => false);
+export const setIcon = noop;
+export const setTooltip = noop;
+export const requestUrl = noop;
+export const debounce = <T extends (...args: unknown[]) => unknown>(fn: T): T =>
+  fn;
+export const isMobile = (): boolean => false;
 
 // Mock Notice class
 export class Notice {
   constructor(message: string, timeout?: number) {}
+}
+
+// Mock Modal class
+export class Modal {
+  app: any;
+  titleEl: any = { setText: noop };
+  contentEl: any = {
+    empty: noop,
+    createEl: () => ({ setText: noop }),
+  };
+  constructor(app: any) {
+    this.app = app;
+  }
+  open() {}
+  close() {}
+  onOpen() {}
+  onClose() {}
+}
+
+// Mock Setting class
+export class Setting {
+  constructor(containerEl: any) {}
+  addButton(cb: (btn: any) => void) {
+    cb({
+      setButtonText: () => ({ onClick: () => ({ setCta: () => ({}) }) }),
+      setCta: () => ({ onClick: () => ({}) }),
+      onClick: () => ({}),
+    });
+    return this;
+  }
 }
 
 // Mock Editor class
@@ -71,8 +103,8 @@ export class PluginSettingTab {
   app: any;
   plugin: any;
   containerEl: any = {
-    empty: vi.fn(),
-    createEl: vi.fn(() => ({ setText: vi.fn() })),
+    empty: noop,
+    createEl: () => ({ setText: noop }),
   };
 
   constructor(app: any, plugin: any) {

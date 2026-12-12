@@ -5,6 +5,9 @@
 *.iml
 .idea
 
+
+.claude/settings.local.json
+
 # npm
 node_modules
 
@@ -30,3 +33,5 @@ dist
 .scala-build
 coverage
 dist-web
+test-results/
+playwright-report/

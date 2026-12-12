@@ -29,7 +29,6 @@ jobs:
       - name: Enable Corepack
         run: |
           corepack enable
-          corepack prepare pnpm@latest-8 --activate
 
       - name: Build plugin
         run: |
@@ -52,15 +51,17 @@ jobs:
           fi
 
           # Check if this is a pre-release version
-          if echo "$tag" | grep -qE '-(rc|alpha|beta)'; then
+          if echo "$tag" | grep -qE -- '-(rc|alpha|beta)'; then
             # Pre-release version
             gh release create "$tag" \
               --title="$tag" \
               --prerelease \
-              main.js manifest.json styles.css
+              --generate-notes \
+              packages/obsidian/main.js manifest.json packages/obsidian/styles.css
           else
             # Full release version
             gh release create "$tag" \
               --title="$tag" \
-              main.js manifest.json styles.css
+              --generate-notes \
+              packages/obsidian/main.js manifest.json packages/obsidian/styles.css
           fi

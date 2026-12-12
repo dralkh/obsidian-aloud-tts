@@ -14,8 +14,9 @@ Just add your API key from a supported provider. Choose from available voices.
 *   **Google Gemini:** (Gemini 2.5 series)
 *   **Hume AI:** (Hume voices with customization)
 *   **ElevenLabs:** (Model selection, voice selection, stability/similarity options)
+*   **Fish Audio:** (S2 Pro/S1 models with custom voice model IDs)
 *   **Azure Speech Services:** (Region, voice and output format selection)
-*   **MiniMax:** (speech-2.5-hd-preview, speech-2.5-turbo-preview, speech-02-hd, speech-02-turbo, speech-01-hd, speech-01-turbo)
+*   **MiniMax:** (speech-2.6-hd, speech-2.6-turbo, speech-02-hd, speech-02-turbo, speech-01-hd, speech-01-turbo)
 *   **AWS Polly:** (Region, voice, neural/standard engine, output format)
 
 You can also configure a custom API endpoint if you have an OpenAI compatible API server that has an `/v1/audio/speech` endpoint. For example [openedai-speech](https://github.com/matatonic/openedai-speech).
@@ -47,3 +48,7 @@ You can also configure a custom API endpoint if you have an OpenAI compatible AP
 ### Alternate TTS Models
 
 You can also run alternate models if you have an OpenAI‑compatible API server that exposes `/v1/audio/speech` (for example, `openedai-speech`). Configure the URL and API key in the plugin settings under “OpenAI Compatible (Advanced)”.
+
+### Support
+
+If you find this plugin useful, you can [support development on Ko-fi](https://ko-fi.com/adrianlyjak). Donations help cover API keys for testing provider integrations.
