@@ -1,5 +1,6 @@
-import { Extension } from "@codemirror/state";
+import { EditorState, Extension } from "@codemirror/state";
 import { EditorView, Panel, showPanel } from "@codemirror/view";
+import { editorEditorField, editorInfoField } from "obsidian";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { AudioSink, AudioStore, TTSPluginSettingsStore } from "open-tts";
@@ -61,6 +62,11 @@ function playerPanel(
 ): Panel {
   const dom = document.createElement("div");
   dom.classList.add("tts-toolbar");
+  // A hover popover's editor closes on any click whose target isn't inside it.
+  // Buttons here re-render on click (pause becomes resume), which detaches the
+  // target before the click reaches the window. Obsidian skips clicks that are
+  // already handled, and none of the toolbar's clicks need a default action.
+  dom.addEventListener("click", (event) => event.preventDefault());
   const root = createRoot(dom);
   root.render(
     React.createElement(ObsidianTooltipProvider, {
@@ -99,9 +105,28 @@ function playerPanel(
   };
 }
 
+/**
+ * Obsidian renders each Live Preview table cell as its own nested EditorView,
+ * and registered editor extensions run there too. A nested editor's
+ * editorInfoField points at the note, whose editor is the outer view.
+ */
+export function isNestedEditor(state: EditorState): boolean {
+  const self = state.field(editorEditorField, false);
+  const note = state.field(editorInfoField, false);
+  const owner = (note?.editor as unknown as { cm?: EditorView } | undefined)
+    ?.cm;
+  return !!self && !!owner && self !== owner;
+}
+
 const obsidianTheme = EditorView.theme({
   ".cm-panels-top": {
     borderBottom: `1px solid var(--background-modifier-border)`,
+  },
+  // Every editor gets the toolbar panel, but it renders nothing while the player
+  // is hidden. Without this, popovers, table cells, and other embedded editors
+  // show a stray divider line under their top edge.
+  ".cm-panels-top:has(> .tts-toolbar:only-child:empty)": {
+    borderBottom: "none",
   },
   ".tts-cm-playing-before, .tts-cm-playing-after": {
     backgroundColor: "rgba(var(--color-purple-rgb), 0.2)",
@@ -121,6 +146,9 @@ export function TTSCodeMirror(
     createDOM,
     destroyDOM,
   );
+  // One stable constructor, so recomputing the panel facet doesn't rebuild it
+  const createPanel = (editorView: EditorView): Panel =>
+    playerPanel(editorView, player, settings, sink, obsidian);
 
   return [
     createTTSHighlightExtension(
@@ -139,8 +167,8 @@ export function TTSCodeMirror(
         obsidianEditor.scrollIntoView({ from: fromPos, to: toPos }, true);
       },
     ),
-    showPanel.of((editorView: EditorView) =>
-      playerPanel(editorView, player, settings, sink, obsidian),
+    showPanel.compute([editorEditorField, editorInfoField], (state) =>
+      isNestedEditor(state) ? null : createPanel,
     ),
     createLoadingSpinnerExtension(loadingWidgetFactory),
   ];

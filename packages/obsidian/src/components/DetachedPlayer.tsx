@@ -35,6 +35,7 @@ export class DetachedPlayerHost {
           sink={sink}
           bridge={bridge}
           audioElement={(sink as SinkWithElement).audioElement}
+          statusBarItem={this.container}
         />
       </ObsidianTooltipProvider>,
     );
@@ -52,18 +53,21 @@ export const DetachedPlayerView = observer(
     settings,
     bridge,
     audioElement,
+    statusBarItem,
   }: {
     player: AudioStore;
     settings: TTSPluginSettingsStore;
     sink: AudioSink;
     bridge: ObsidianBridge;
     audioElement?: HTMLAudioElement;
+    statusBarItem?: HTMLElement;
   }): React.ReactNode => {
     const active = player.activeText;
     const hasDetachedPlayback = bridge.detachedAudio && !!active;
     const shouldShow = hasDetachedPlayback || bridge.canPlayDetachedAudio;
     const [isMenuOpen, setIsMenuOpen] = React.useState(false);
     const buttonRef = React.useRef<HTMLButtonElement | null>(null);
+    const menuRef = React.useRef<HTMLDivElement | null>(null);
     const actions = React.useMemo(
       () => createTTSActions(player, settings, bridge),
       [player, settings, bridge],
@@ -75,15 +79,38 @@ export const DetachedPlayerView = observer(
       }
     }, [shouldShow]);
 
+    // The whole status bar item is the click target, waveform included, so it
+    // takes the theme's hover style for clickable status bar items
+    React.useEffect(() => {
+      if (!statusBarItem || !shouldShow) {
+        return;
+      }
+      const forwardClick = (event: MouseEvent): void => {
+        const target = event.target as HTMLElement;
+        if (!target.closest("button, a, .tts-detached-player-menu")) {
+          buttonRef.current?.click();
+        }
+      };
+      statusBarItem.classList.add("mod-clickable");
+      statusBarItem.addEventListener("click", forwardClick);
+      return () => {
+        statusBarItem.classList.remove("mod-clickable");
+        statusBarItem.removeEventListener("click", forwardClick);
+      };
+    }, [statusBarItem, shouldShow]);
+
     React.useEffect(() => {
       if (!isMenuOpen) {
         return;
       }
 
       const handleMouseDown = (event: MouseEvent): void => {
+        const target = event.target as Node;
+        // The menu renders beside the status content, not inside it
         if (
           buttonRef.current &&
-          !buttonRef.current.parentElement?.contains(event.target as Node)
+          !buttonRef.current.parentElement?.contains(target) &&
+          !menuRef.current?.contains(target)
         ) {
           setIsMenuOpen(false);
         }
@@ -145,6 +172,7 @@ export const DetachedPlayerView = observer(
         </div>
         {isMenuOpen && hasDetachedPlayback && (
           <div
+            ref={menuRef}
             className="menu tts-detached-player-menu"
             onClick={(event) => event.stopPropagation()}
           >

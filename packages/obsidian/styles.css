@@ -57,6 +57,8 @@
 
 .tts-audio-status-container {
   flex: 1 1 auto;
+  /* Stretch to the toolbar's height so the visualizer's percentage height resolves */
+  align-self: stretch;
   display: flex;
   overflow: hidden;
   align-items: center;
@@ -181,6 +183,8 @@
   display: flex;
   flex-direction: column;
   min-width: 220px;
+  /* Obsidian's .menu caps max-height at 100%, which here is the 24px button */
+  max-height: none;
   padding: var(--size-2-2, 4px);
   background: var(--background-primary, var(--bg-secondary, #252526));
   border: 1px solid
@@ -252,23 +256,23 @@
   max-width: 280px;
 }
 
-.tts-detached-status-button {
+/* Scoped to the container to outrank Obsidian's button:not(.clickable-icon) styles,
+   so the button reads as status bar text rather than a raised button. The status
+   bar item around it is mod-clickable and takes the theme's hover style. */
+.tts-detached-status-content .tts-detached-status-button,
+.tts-detached-status-content .tts-detached-status-button:hover {
   display: flex;
   align-items: center;
   gap: var(--size-2-1);
   height: 100%;
   max-width: 280px;
-  padding: 0 var(--size-2-1);
+  padding: 0;
   border: 0;
   background: transparent;
-  color: var(--text-muted);
+  box-shadow: none;
+  color: inherit;
   cursor: var(--cursor);
   font: inherit;
-}
-
-.tts-detached-status-button:hover,
-.tts-detached-status-button[aria-expanded="true"] {
-  color: var(--text-normal);
 }
 
 .tts-detached-status-button .svg-icon {
@@ -284,6 +288,8 @@
 }
 
 .tts-detached-status-info {
+  /* Stretch to the status bar item's height so the visualizer's percentage height resolves */
+  align-self: stretch;
   display: flex;
   align-items: center;
   max-width: 96px;
