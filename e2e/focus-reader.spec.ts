@@ -93,33 +93,39 @@ test("ORP aligns proportional text, preserves the sentence and releases the guid
   await expect(stage).not.toHaveAttribute("data-unpinned");
 });
 
-test("timed ORP reaches the final word at 5× and can replay cached audio", async ({
+test("timed ORP follows media boundaries at 5× and can replay cached audio", async ({
   page,
 }) => {
-  const text = "A forest slowly disappeared.";
+  const text = "Clouds covered the valley.\n\nA forest slowly disappeared.";
   // Silent MPEG-1 Layer III frames at 128 kbps and 48 kHz (24 ms each).
   const frame = Buffer.alloc(384);
   frame.set([0xff, 0xfb, 0x94, 0xc0]);
   const audio = Buffer.concat(Array<Buffer>(334).fill(frame)).toString(
     "base64",
   );
-  const characters = Array.from(text);
-  const alignment = {
-    characters,
-    character_start_times_seconds: characters.map(
-      (_, i) => (7.5 * i) / characters.length,
-    ),
-  };
   let requests = 0;
   await page.route("https://api.elevenlabs.io/**", (route) => {
     if (!route.request().url().includes("/with-timestamps"))
       return route.fulfill({ json: { voices: [] } });
     requests++;
+    const { text: input }: { text: string } = route.request().postDataJSON();
+    const characters = Array.from(input);
+    const alignment = {
+      characters,
+      character_start_times_seconds: characters.map(
+        (_, i) => (7.5 * i) / characters.length,
+      ),
+    };
+
     return route.fulfill({
       json: { audio_base64: audio, alignment },
     });
   });
   await page.addInitScript((text: string): void => {
+    // Exaggerate decoder padding to expose drift in just two sections.
+    Object.defineProperty(AudioBuffer.prototype, "duration", {
+      get: (): number => 20,
+    });
     localStorage.setItem("tts-editor-text", text);
     localStorage.setItem(
       "tts-settings",
@@ -149,11 +155,12 @@ test("timed ORP reaches the final word at 5× and can replay cached audio", asyn
       reader.getByRole("button", { name: "Pause", exact: true }),
     ).toBeVisible();
     await expect(cue).toBeVisible();
+    await expect(reader.getByText("Section 2 / 2")).toBeVisible();
     await expect(reader.getByRole("status")).toHaveText("Finished", {
       timeout: 10000,
     });
     await expect(reader.locator(".tts-focus-stage")).toHaveText("disappeared.");
     await expect(cue).toHaveText("p");
   }
-  expect(requests).toBe(1);
+  expect(requests).toBe(2);
 });
