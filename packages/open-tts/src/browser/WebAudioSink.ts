@@ -13,11 +13,16 @@ export class WebAudioSink implements AudioSink {
   _lastActivePlayPosition = 0;
   _audio: HTMLAudioElement;
   private _sourceBuffer: SourceBuffer;
+  private mediaSource?: MediaSource;
   private _objectUrl: string | undefined;
   _isPlaying = false;
 
   get audioElement(): HTMLAudioElement {
     return this._audio;
+  }
+
+  get ended(): boolean {
+    return this._audio.ended;
   }
 
   get bufferedStart(): number | undefined {
@@ -65,6 +70,7 @@ export class WebAudioSink implements AudioSink {
     const sourceBuffer = audioSource.addSourceBuffer("audio/mpeg");
     await onceBuffUpdateEnd(sourceBuffer);
     const sink = new WebAudioSink(audio, sourceBuffer);
+    sink.mediaSource = audioSource;
     sink._objectUrl = objectUrl;
     return sink;
   }
@@ -156,7 +162,7 @@ export class WebAudioSink implements AudioSink {
     this._updateTrackStatus();
   }
 
-  async appendMedia(data: ArrayBuffer): Promise<void> {
+  async appendMedia(data: ArrayBuffer, finalChunk = false): Promise<void> {
     await onceBuffUpdateEnd(this._sourceBuffer);
     const buffered = this._sourceBuffer.buffered;
     if (buffered.length > 0) {
@@ -166,6 +172,14 @@ export class WebAudioSink implements AudioSink {
     this._sourceBuffer.appendBuffer(data);
     await onceBuffUpdateEnd(this._sourceBuffer);
     await this._evictOldBufferData();
+    // At high rates Chromium can wait for more data before playing the last words.
+    if (
+      finalChunk &&
+      this.mediaSource?.readyState === "open" &&
+      !this._sourceBuffer.updating
+    ) {
+      this.mediaSource.endOfStream();
+    }
     this.loopCheckCompletion();
     this._updateTrackStatus();
   }

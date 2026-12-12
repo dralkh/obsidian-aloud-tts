@@ -22,6 +22,7 @@ export interface PcmMetadata {
 }
 
 export interface AudioTextContext {
+  requestWordTimings?: boolean;
   textBefore?: string;
   textAfter?: string;
 }
